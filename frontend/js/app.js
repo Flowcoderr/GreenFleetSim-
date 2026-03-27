@@ -15,6 +15,28 @@ let currentFile = null;
 let map = null;
 let routeLayer = null;
 let markersLayer = null;
+// 🔥 Smart Route Intelligence
+function getRouteStatus(result) {
+    // Example logic (you can later connect to real data)
+
+    const traffic = result.traffic_level || "medium";
+    const score = result.sustainability_score || 50;
+
+    if (traffic === "high") {
+        return { status: "danger", reason: "Heavy Traffic 🚗" };
+    }
+
+    if (score < 40) {
+        return { status: "danger", reason: "High Emissions / Risk 🌫️" };
+    }
+
+    // Random environmental simulation
+    const r = Math.random();
+    if (r < 0.2) return { status: "danger", reason: "Flood risk 🌊" };
+    if (r < 0.4) return { status: "danger", reason: "Landslide ⛰️" };
+
+    return { status: "safe", reason: "All clear ✅" };
+}
 
 // ═══════════════════════════════════════════════════════════════
 // TAB SWITCHING
@@ -287,9 +309,8 @@ function updateMap(result) {
             scrollWheelZoom: true,
         });
 
-        // Dark tile layer
         L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+            attribution: '&copy; OpenStreetMap & CARTO',
             maxZoom: 18,
         }).addTo(map);
     }
@@ -304,8 +325,8 @@ function updateMap(result) {
     const latLngs = coords.map((c, i) => {
         const latlng = [c.lat, c.lon];
 
-        // Custom marker
         const isFirst = i === 0;
+
         const markerIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="
@@ -321,30 +342,26 @@ function updateMap(result) {
         });
 
         const marker = L.marker(latlng, { icon: markerIcon })
-            .bindPopup(`
-                <div style="font-family: Inter, sans-serif; font-size: 13px;">
-                    <strong style="font-size: 15px;">${i + 1}. ${c.name}</strong><br>
-                    <span style="color: #666;">📍 ${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}</span>
-                </div>
-            `);
+            .bindPopup(`${i + 1}. ${c.name}`);
 
         markersLayer.addLayer(marker);
         return latlng;
     });
 
-    // Close the loop
+    // Close loop
     if (latLngs.length > 1) {
         latLngs.push(latLngs[0]);
     }
 
-    // Animated polyline
+    // 🔥 Smart Route Intelligence
+    const routeInfo = getRouteStatus(result);
+
+    // Create route line
     routeLayer = L.polyline([], {
-        color: '#22c55e',
+        color: routeInfo.status === "safe" ? "#22c55e" : "#ef4444",
         weight: 3,
         opacity: 0.9,
         dashArray: '10, 5',
-        lineCap: 'round',
-        lineJoin: 'round',
     }).addTo(map);
 
     // Animate drawing
@@ -355,16 +372,18 @@ function updateMap(result) {
             pointIndex++;
             requestAnimationFrame(animateRoute);
         } else {
-            // Change to solid line after animation
-            routeLayer.setStyle({ dashArray: null, weight: 4 });
+            routeLayer.setStyle({
+                dashArray: null,
+                weight: 4,
+            });
         }
     };
 
-    // Fit bounds
+    // Fit map
     const bounds = L.latLngBounds(latLngs);
     map.fitBounds(bounds, { padding: [50, 50] });
 
-    // Start animation after a brief delay
+    // Start animation
     setTimeout(animateRoute, 500);
 }
 
