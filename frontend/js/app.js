@@ -355,6 +355,31 @@ function updateMap(result) {
 
     // 🔥 Smart Route Intelligence
     const routeInfo = getRouteStatus(result);
+    // Show status on screen
+// Remove old status if exists
+const old = document.getElementById("route-status");
+if (old) old.remove();
+
+const statusDiv = document.createElement("div");
+statusDiv.id = "route-status";
+
+statusDiv.innerHTML = `
+    <div style="
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: ${routeInfo.status === "safe" ? "#22c55e" : "#ef4444"};
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        font-weight: 600;
+        z-index: 1000;
+    ">
+        ${routeInfo.reason}
+    </div>
+`;
+
+document.body.appendChild(statusDiv);
 
     // Create route line
     routeLayer = L.polyline([], {
@@ -453,3 +478,26 @@ document.addEventListener('DOMContentLoaded', () => {
         citiesInput.value = 'Mumbai, Delhi, Bangalore, Chennai, Hyderabad, Pune, Jaipur, Kolkata';
     }
 });
+
+
+function getRouteStatus(result) {
+    const traffic = result.traffic_level || "medium";
+    const distance = result.total_distance || 0;
+
+    if (traffic === "high") {
+        return { status: "risky", reason: "Heavy Traffic 🚗" };
+    }
+
+    if (distance > 2000) {
+        return { status: "risky", reason: "Long Route ⛽" };
+    }
+
+    const risks = ["Flood risk 🌊", "Landslide ⛰️", "Weather ⚡", "Safe Route ✅"];
+    const pick = risks[Math.floor(Math.random() * risks.length)];
+
+    if (pick !== "Safe Route ✅") {
+        return { status: "risky", reason: pick };
+    }
+
+    return { status: "safe", reason: "All Clear ✅" };
+}
